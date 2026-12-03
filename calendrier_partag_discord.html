@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calendrier Partagé — Hub Discord</title>
+  <!-- Chargement de Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Police Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    // Configuration Tailwind inspirée de l'esthétique sombre Discord
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            discord: {
+              bg: '#1e1f22',
+              surface: '#2b2d31',
+              surfaceHover: '#35373c',
+              elevated: '#383a40',
+              border: '#3f4147',
+              text: '#f2f3f5',
+              muted: '#949ba4',
+              blurple: '#5865f2',
+              blurpleHover: '#4752c4',
+              green: '#23a559',
+              red: '#da373c',
+              amber: '#f0b232',
+              cyan: '#00a8fc',
+              pink: '#eb459e',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Barres de défilement discrètes style Discord */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1e1f22;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #111214;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #2b2d31;
+    }
+
+    body {
+      background-color: #1e1f22;
+      color: #f2f3f5;
+      overflow-x: hidden;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-discord-bg text-discord-text antialiased selection:bg-discord-blurple selection:text-white">
+
+  <!-- Barre supérieure style salon/tableau de bord Discord -->
+  <header class="sticky top-0 z-30 bg-discord-surface/95 backdrop-blur border-b border-discord-border px-4 py-3 shadow-md">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Titre et badge serveur -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-discord-blurple flex items-center justify-center shrink-0 shadow-inner">
+          <!-- Icône Calendrier SVG -->
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate"># calendrier-rdv</h1>
+            <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-discord-green/15 text-discord-green border border-discord-green/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-discord-green"></span>
+              Partagé
+            </span>
+          </div>
+          <p class="text-xs text-discord-muted truncate">Planifiez vos sessions, tournois, réunions et événements entre membres</p>
+        </div>
+      </div>
+
+      <!-- Actions rapides (Pseudo par défaut, Export JSON, Import JSON, Réinitialiser) -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Pseudo par défaut mémorisé -->
+        <div class="flex items-center bg-discord-bg border border-discord-border rounded-xl px-2.5 py-1.5 text-xs">
+          <span class="text-discord-muted mr-1.5">Pseudo :</span>
+          <input
+            id="defaultAuthorInput"
+            type="text"
+            maxlength="32"
+            placeholder="Ton pseudo Discord"
+            aria-label="Pseudo Discord par défaut"
+            class="bg-transparent text-discord-text font-medium focus:outline-none w-28 sm:w-32"
+          />
+        </div>
+
+        <button
+          id="exportJsonBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-discord-elevated hover:bg-discord-surfaceHover text-discord-text border border-discord-border transition cursor-pointer"
+          title="Exporter tous les rendez-vous en fichier JSON"
+        >
+          <svg class="w-4 h-4 text-discord-cyan" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Exporter JSON</span>
+        </button>
+
+        <button
+          id="importJsonBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-discord-elevated hover:bg-discord-surfaceHover text-discord-text border border-discord-border transition cursor-pointer"
+          title="Importer un fichier JSON partagé sur Discord"
+        >
+          <svg class="w-4 h-4 text-discord-green" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span>Importer JSON</span>
+        </button>
+        <input id="importJsonFileInput" type="file" accept="application/json,.json" class="hidden" />
+
+        <button
+          id="newEventTopBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-discord-blurple hover:bg-discord-blurpleHover text-white shadow transition cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Nouveau RDV</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Bandeau de notification / feedback (remplace alert/confirm) -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 max-w-sm w-full pointer-events-none opacity-0 translate-y-3 transition-all duration-200">
+    <div id="toastCard" class="pointer-events-auto flex items-start gap-3 p-3.5 rounded-2xl bg-discord-elevated border border-discord-border shadow-2xl text-sm">
+      <div id="toastIcon" class="mt-0.5 shrink-0"></div>
+      <div class="flex-1 min-w-0">
+        <p id="toastMessage" class="font-medium text-discord-text leading-snug"></p>
+      </div>
+      <button id="toastCloseBtn" type="button" class="text-discord-muted hover:text-discord-text p-0.5 rounded-lg cursor-pointer" aria-label="Fermer la notification">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Contenu principal : Grille calendrier + panneau latéral de la journée -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- Colonne gauche (7 ou 8 colonnes sur desktop) : Navigation & Vue Mensuelle -->
+    <section class="lg:col-span-8 bg-discord-surface border border-discord-border rounded-2xl p-4 sm:p-5 shadow-lg">
+      <!-- Contrôles du mois et filtres de catégorie -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-discord-border">
+        <div class="flex items-center gap-2">
+          <button
+            id="prevMonthBtn"
+            type="button"
+            class="p-2.5 rounded-xl bg-discord-bg hover:bg-discord-surfaceHover text-discord-text border border-discord-border transition cursor-pointer"
+            aria-label="Mois précédent"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+
+          <button
+            id="todayBtn"
+            type="button"
+            class="px-3 py-2 text-xs font-semibold rounded-xl bg-discord-bg hover:bg-discord-surfaceHover text-discord-text border border-discord-border transition cursor-pointer"
+          >
+            Aujourd'hui
+          </button>
+
+          <button
+            id="nextMonthBtn"
+            type="button"
+            class="p-2.5 rounded-xl bg-discord-bg hover:bg-discord-surfaceHover text-discord-text border border-discord-border transition cursor-pointer"
+            aria-label="Mois suivant"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+
+          <h2 id="currentMonthLabel" class="ml-2 text-lg sm:text-xl font-bold capitalize tracking-tight text-discord-text"></h2>
+        </div>
+
+        <!-- Filtre rapide par catégorie -->
+        <div class="flex items-center gap-2">
+          <label for="categoryFilterSelect" class="text-xs text-discord-muted shrink-0">Catégorie :</label>
+          <select
+            id="categoryFilterSelect"
+            class="bg-discord-bg text-discord-text text-xs font-medium border border-discord-border rounded-xl px-3 py-2 focus:outline-none focus:border-discord-blurple cursor-pointer"
+          >
+            <option value="all">Toutes les catégories</option>
+            <option value="gaming">🎮 Gaming / Session</option>
+            <option value="vocal">🎙️ Vocal / Réunion</option>
+            <option value="event">🎉 Événement / Tournoi</option>
+            <option value="irl">☕ IRL / Autre</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Légende des catégories -->
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 text-xs text-discord-muted">
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-discord-blurple"></span> Gaming</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-discord-green"></span> Vocal</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-discord-pink"></span> Événement</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-discord-amber"></span> IRL / Autre</span>
+      </div>
+
+      <!-- En-têtes des jours de la semaine (Lundi -> Dimanche) -->
+      <div class="grid grid-cols-7 gap-1.5 sm:gap-2 text-center text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-discord-muted pb-2">
+        <div>Lun</div>
+        <div>Mar</div>
+        <div>Mer</div>
+        <div>Jeu</div>
+        <div>Ven</div>
+        <div>Sam</div>
+        <div>Dim</div>
+      </div>
+
+      <!-- Grille des jours générée dynamiquement -->
+      <div id="calendarGrid" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
+
+      <!-- Pied de carte : aide partage Discord -->
+      <div class="mt-5 pt-4 border-t border-discord-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-discord-muted">
+        <p>
+          Astuce partage : utilisez <strong class="text-discord-text">Exporter JSON</strong> pour publier le fichier sur Discord, puis <strong class="text-discord-text">Importer JSON</strong> pour synchroniser les RDV d'un membre.
+        </p>
+        <button
+          id="resetDemoDataBtn"
+          type="button"
+          class="text-discord-muted hover:text-discord-red underline underline-offset-2 self-start sm:self-auto cursor-pointer"
+        >
+          Réinitialiser données exemple
+        </button>
+      </div>
+    </section>
+
+    <!-- Colonne droite (4 ou 5 colonnes sur desktop) : Panneau latéral de la journée sélectionnée -->
+    <aside class="lg:col-span-4 bg-discord-surface border border-discord-border rounded-2xl p-4 sm:p-5 shadow-lg lg:sticky lg:top-20">
+      <div class="flex items-start justify-between gap-3 pb-4 border-b border-discord-border">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-discord-blurple">Journée sélectionnée</p>
+          <h3 id="selectedDateTitle" class="text-lg font-bold text-discord-text capitalize mt-0.5"></h3>
+          <p id="selectedDateStats" class="text-xs text-discord-muted mt-0.5"></p>
+        </div>
+
+        <button
+          id="addEventForDayBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-discord-blurple hover:bg-discord-blurpleHover text-white transition shrink-0 cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Ajouter</span>
+        </button>
+      </div>
+
+      <!-- Liste des rendez-vous du jour sélectionné -->
+      <div id="dayEventsList" class="mt-4 space-y-3 max-h-[60vh] overflow-y-auto pr-1"></div>
+    </aside>
+  </main>
+
+  <!-- Modale d'ajout / édition de rendez-vous -->
+  <div id="eventModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+    <div class="bg-discord-surface border border-discord-border rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-discord-border bg-discord-bg/50">
+        <h3 id="modalTitle" class="text-base font-bold text-discord-text">Ajouter un rendez-vous</h3>
+        <button id="closeModalBtn" type="button" class="text-discord-muted hover:text-discord-text p-1 rounded-lg cursor-pointer" aria-label="Fermer la fenêtre">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="eventForm" class="p-5 space-y-4">
+        <input type="hidden" id="eventIdInput" />
+
+        <!-- Titre -->
+        <div>
+          <label for="eventTitleInput" class="block text-xs font-semibold uppercase tracking-wider text-discord-muted mb-1.5">
+            Titre du rendez-vous *
+          </label>
+          <input
+            id="eventTitleInput"
+            type="text"
+            required
+            maxlength="80"
+            placeholder="Ex. : Soirée Ranked, Réunion Staff, Tournoi..."
+            class="w-full bg-discord-bg text-discord-text border border-discord-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-discord-blurple"
+          />
+        </div>
+
+        <!-- Date et Heure -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="eventDateInput" class="block text-xs font-semibold uppercase tracking-wider text-discord-muted mb-1.5">
+              Date *
+            </label>
+            <input
+              id="eventDateInput"
+              type="date"
+              required
+              class="w-full bg-discord-bg text-discord-text border border-discord-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-discord-blurple"
+            />
+          </div>
+
+          <div>
+            <label for="eventTimeInput" class="block text-xs font-semibold uppercase tracking-wider text-discord-muted mb-1.5">
+              Heure (CET/Heure locale) *
+            </label>
+            <input
+              id="eventTimeInput"
+              type="time"
+              required
+              class="w-full bg-discord-bg text-discord-text border border-discord-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-discord-blurple"
+            />
+          </div>
+        </div>
+
+        <!-- Auteur / Pseudo et Catégorie -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="eventAuthorInput" class="block text-xs font-semibold uppercase tracking-wider text-discord-muted mb-1.5">
+              Auteur / Pseudo *
+            </label>
+            <input
+              id="eventAuthorInput"
+              type="text"
+              required
+              maxlength="32"
+              placeholder="Ex. : Alex#0001 ou @alex"
+              class="w-full bg-discord-bg text-discord-text border border-discord-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-discord-blurple"
+            />
+          </div>
+
+          <div>
+            <label for="eventCategoryInput" class="block text-xs font-semibold uppercase tracking-wider text-discord-muted mb-1.5">
+              Catégorie / Tag
+            </label>
+            <select
+              id="eventCategoryInput"
+              class="w-full bg-discord-bg text-discord-text border border-discord-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-discord-blurple cursor-pointer"
+            >
+              <option value="gaming">🎮 Gaming / Session</option>
+              <option value="vocal">🎙️ Vocal / Réunion</option>
+              <option value="event">🎉 Événement / Tournoi</option>
+              <option value="irl">☕ IRL / Autre</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <div>
+          <label for="eventNotesInput" class="block text-xs font-semibold uppercase tracking-wider text-discord-muted mb-1.5">
+            Notes / Détails (salon vocal, lien, règles...)
+          </label>
+          <textarea
+            id="eventNotesInput"
+            rows="3"
+            maxlength="400"
+            placeholder="Précisez le salon vocal, le jeu, ou les infos utiles pour les membres..."
+            class="w-full bg-discord-bg text-discord-text border border-discord-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-discord-blurple resize-none"
+          ></textarea>
+        </div>
+
+        <!-- Boutons d'action -->
+        <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-discord-border">
+          <button
+            id="cancelModalBtn"
+            type="button"
+            class="px-4 py-2.5 text-xs font-semibold rounded-xl bg-discord-elevated hover:bg-discord-surfaceHover text-discord-text transition cursor-pointer"
+          >
+            Annuler
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2.5 text-xs font-semibold rounded-xl bg-discord-blurple hover:bg-discord-blurpleHover text-white shadow transition cursor-pointer"
+          >
+            Enregistrer le RDV
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modale de confirmation de suppression / réinitialisation (remplace confirm()) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+    <div class="bg-discord-surface border border-discord-border rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="p-5">
+        <h3 id="confirmModalTitle" class="text-base font-bold text-discord-text">Confirmer l'action</h3>
+        <p id="confirmModalDesc" class="text-sm text-discord-muted mt-2 leading-relaxed"></p>
+      </div>
+      <div class="flex items-center justify-end gap-2.5 px-5 py-3.5 bg-discord-bg/60 border-t border-discord-border">
+        <button
+          id="confirmCancelBtn"
+          type="button"
+          class="px-4 py-2 text-xs font-semibold rounded-xl bg-discord-elevated hover:bg-discord-surfaceHover text-discord-text transition cursor-pointer"
+        >
+          Annuler
+        </button>
+        <button
+          id="confirmAcceptBtn"
+          type="button"
+          class="px-4 py-2 text-xs font-semibold rounded-xl bg-discord-red hover:bg-red-600 text-white transition cursor-pointer"
+        >
+          Confirmer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Application Calendrier Partagé Discord
+     * Stockage local (localStorage) + Import/Export JSON + Gestion complète des RDV.
+     */
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY_EVENTS = 'discord_shared_calendar_events_v1';
+      const STORAGE_KEY_AUTHOR = 'discord_shared_calendar_author_v1';
+
+      // Métadonnées d'affichage par catégorie
+      const CATEGORIES = {
+        gaming: {
+          label: 'Gaming',
+          emoji: '🎮',
+          dotClass: 'bg-discord-blurple',
+          badgeClass: 'bg-discord-blurple/20 text-indigo-300 border-discord-blurple/40',
+        },
+        vocal: {
+          label: 'Vocal',
+          emoji: '🎙️',
+          dotClass: 'bg-discord-green',
+          badgeClass: 'bg-discord-green/20 text-emerald-300 border-discord-green/40',
+        },
+        event: {
+          label: 'Événement',
+          emoji: '🎉',
+          dotClass: 'bg-discord-pink',
+          badgeClass: 'bg-discord-pink/20 text-pink-300 border-discord-pink/40',
+        },
+        irl: {
+          label: 'IRL / Autre',
+          emoji: '☕',
+          dotClass: 'bg-discord-amber',
+          badgeClass: 'bg-discord-amber/20 text-amber-300 border-discord-amber/40',
+        },
+      };
+
+      // État applicatif centralisé
+      const state = {
+        viewYear: new Date().getFullYear(),
+        viewMonth: new Date().getMonth(), // 0-11
+        selectedDateStr: formatDateISO(new Date()),
+        categoryFilter: 'all',
+        events: [],
+        defaultAuthor: '',
+        pendingConfirmAction: null,
+      };
+
+      // Références DOM
+      const dom = {
+        defaultAuthorInput: document.getElementById('defaultAuthorInput'),
+        exportJsonBtn: document.getElementById('exportJsonBtn'),
+        importJsonBtn: document.getElementById('importJsonBtn'),
+        importJsonFileInput: document.getElementById('importJsonFileInput'),
+        newEventTopBtn: document.getElementById('newEventTopBtn'),
+        resetDemoDataBtn: document.getElementById('resetDemoDataBtn'),
+
+        prevMonthBtn: document.getElementById('prevMonthBtn'),
+        nextMonthBtn: document.getElementById('nextMonthBtn'),
+        todayBtn: document.getElementById('todayBtn'),
+        currentMonthLabel: document.getElementById('currentMonthLabel'),
+        categoryFilterSelect: document.getElementById('categoryFilterSelect'),
+        calendarGrid: document.getElementById('calendarGrid'),
+
+        selectedDateTitle: document.getElementById('selectedDateTitle'),
+        selectedDateStats: document.getElementById('selectedDateStats'),
+        addEventForDayBtn: document.getElementById('addEventForDayBtn'),
+        dayEventsList: document.getElementById('dayEventsList'),
+
+        eventModal: document.getElementById('eventModal'),
+        modalTitle: document.getElementById('modalTitle'),
+        closeModalBtn: document.getElementById('closeModalBtn'),
+        cancelModalBtn: document.getElementById('cancelModalBtn'),
+        eventForm: document.getElementById('eventForm'),
+        eventIdInput: document.getElementById('eventIdInput'),
+        eventTitleInput: document.getElementById('eventTitleInput'),
+        eventDateInput: document.getElementById('eventDateInput'),
+        eventTimeInput: document.getElementById('eventTimeInput'),
+        eventAuthorInput: document.getElementById('eventAuthorInput'),
+        eventCategoryInput: document.getElementById('eventCategoryInput'),
+        eventNotesInput: document.getElementById('eventNotesInput'),
+
+        confirmModal: document.getElementById('confirmModal'),
+        confirmModalTitle: document.getElementById('confirmModalTitle'),
+        confirmModalDesc: document.getElementById('confirmModalDesc'),
+        confirmCancelBtn: document.getElementById('confirmCancelBtn'),
+        confirmAcceptBtn: document.getElementById('confirmAcceptBtn'),
+
+        toastBanner: document.getElementById('toastBanner'),
+        toastCard: document.getElementById('toastCard'),
+        toastIcon: document.getElementById('toastIcon'),
+        toastMessage: document.getElementById('toastMessage'),
+        toastCloseBtn: document.getElementById('toastCloseBtn'),
+      };
+
+      let toastTimeout = null;
+
+      /**
+       * Formate une date JS en chaîne YYYY-MM-DD selon le fuseau local.
+       */
+      function formatDateISO(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      /**
+       * Parse une chaîne YYYY-MM-DD en objet Date local sans décalage UTC.
+       */
+      function parseDateISO(dateStr) {
+        const parts = String(dateStr || '').split('-');
+        if (parts.length !== 3) return new Date();
+        const y = Number(parts[0]);
+        const m = Number(parts[1]) - 1;
+        const d = Number(parts[2]);
+        return new Date(y, m, d);
+      }
+
+      /**
+       * Formate une date YYYY-MM-DD en français lisible.
+       */
+      function formatReadableDate(dateStr) {
+        const dt = parseDateISO(dateStr);
+        return dt.toLocaleDateString('fr-FR', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        });
+      }
+
+      /**
+       * Échappe le HTML pour prévenir toute injection XSS.
+       */
+      function escapeHTML(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      /**
+       * Génère quelques rendez-vous d'exemple autour de la date courante.
+       */
+      function createSampleEvents() {
+        const now = new Date();
+        const d0 = formatDateISO(now);
+        const dPlus2 = formatDateISO(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2));
+        const dPlus5 = formatDateISO(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 5));
+
+        return [
+          {
+            id: 'evt-sample-1',
+            title: 'Session Gaming & Coop',
+            date: d0,
+            time: '21:00',
+            author: 'Kael#2048',
+            category: 'gaming',
+            notes: 'RDV dans le salon Vocal #1. Micro actif recommandé !',
+          },
+          {
+            id: 'evt-sample-2',
+            title: 'Réunion Équipe & Projets',
+            date: dPlus2,
+            time: '18:30',
+            author: 'Mina',
+            category: 'vocal',
+            notes: 'Point sur les prochains événements du serveur et rôles.',
+          },
+          {
+            id: 'evt-sample-3',
+            title: 'Tournoi Communautaire du Mois',
+            date: dPlus5,
+            time: '20:30',
+            author: 'AdminServeur',
+            category: 'event',
+            notes: 'Inscriptions ouvertes jusqu’à 19h30 dans #annonces.',
+          },
+        ];
+      }
+
+      /**
+       * Affiche une notification discrète en bas à droite.
+       */
+      function showToast(message, type = 'info') {
+        if (toastTimeout) {
+          clearTimeout(toastTimeout);
+        }
+
+        const icons = {
+          success: `<svg class="w-5 h-5 text-discord-green" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>`,
+          error: `<svg class="w-5 h-5 text-discord-red" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z" /></svg>`,
+          info: `<svg class="w-5 h-5 text-discord-cyan" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`,
+        };
+
+        dom.toastIcon.innerHTML = icons[type] || icons.info;
+        dom.toastMessage.textContent = message;
+
+        dom.toastBanner.classList.remove('opacity-0', 'translate-y-3', 'pointer-events-none');
+        dom.toastBanner.classList.add('opacity-100', 'translate-y-0');
+
+        toastTimeout = setTimeout(() => {
+          hideToast();
+        }, 3600);
+      }
+
+      function hideToast() {
+        dom.toastBanner.classList.add('opacity-0', 'translate-y-3', 'pointer-events-none');
+        dom.toastBanner.classList.remove('opacity-100', 'translate-y-0');
+      }
+
+      /**
+       * Charge les rendez-vous et le pseudo depuis localStorage.
+       */
+      function loadFromStorage() {
+        try {
+          const savedAuthor = localStorage.getItem(STORAGE_KEY_AUTHOR);
+          if (savedAuthor) {
+            state.defaultAuthor = savedAuthor;
+            dom.defaultAuthorInput.value = savedAuthor;
+          }
+
+          const rawEvents = localStorage.getItem(STORAGE_KEY_EVENTS);
+          if (rawEvents === null) {
+            state.events = createSampleEvents();
+            saveEventsToStorage();
+          } else {
+            const parsed = JSON.parse(rawEvents);
+            state.events = Array.isArray(parsed) ? parsed.filter(isValidEvent) : [];
+          }
+        } catch (err) {
+          console.error('Erreur de lecture localStorage :', err);
+          state.events = createSampleEvents();
+          showToast('Impossible de lire la mémoire locale, données d’exemple chargées.', 'error');
+        }
+      }
+
+      /**
+       * Sauvegarde les rendez-vous dans localStorage.
+       */
+      function saveEventsToStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEY_EVENTS, JSON.stringify(state.events));
+        } catch (err) {
+          console.error('Erreur de sauvegarde localStorage :', err);
+          showToast('Erreur lors de l’enregistrement local.', 'error');
+        }
+      }
+
+      /**
+       * Valide la structure minimale d'un objet rendez-vous.
+       */
+      function isValidEvent(ev) {
+        return (
+          ev &&
+          typeof ev.id === 'string' &&
+          typeof ev.title === 'string' &&
+          ev.title.trim().length > 0 &&
+          typeof ev.date === 'string' &&
+          /^\d{4}-\d{2}-\d{2}$/.test(ev.date) &&
+          typeof ev.time === 'string' &&
+          typeof ev.author === 'string'
+        );
+      }
+
+      /**
+       * Retourne les événements filtrés selon la catégorie active.
+       */
+      function getFilteredEvents() {
+        if (state.categoryFilter === 'all') {
+          return state.events;
+        }
+        return state.events.filter((ev) => ev.category === state.categoryFilter);
+      }
+
+      /**
+       * Rend la grille mensuelle du calendrier.
+       */
+      function renderCalendar() {
+        const year = state.viewYear;
+        const month = state.viewMonth;
+        const filteredEvents = getFilteredEvents();
+
+        // Titre du mois en français
+        const monthDate = new Date(year, month, 1);
+        dom.currentMonthLabel.textContent = monthDate.toLocaleDateString('fr-FR', {
+          month: 'long',
+          year: 'numeric',
+        });
+
+        // Premier jour du mois (0 = Dimanche -> converti en 0 = Lundi .. 6 = Dimanche)
+        const firstDayWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const daysInPrevMonth = new Date(year, month, 0).getDate();
+
+        const todayStr = formatDateISO(new Date());
+        const cells = [];
+
+        // Jours du mois précédent pour compléter la première ligne
+        for (let i = firstDayWeekday - 1; i >= 0; i--) {
+          const dayNum = daysInPrevMonth - i;
+          const prevMonthDate = new Date(year, month - 1, dayNum);
+          cells.push({
+            dateStr: formatDateISO(prevMonthDate),
+            dayNum,
+            isCurrentMonth: false,
+          });
+        }
+
+        // Jours du mois courant
+        for (let d = 1; d <= daysInMonth; d++) {
+          const currentDate = new Date(year, month, d);
+          cells.push({
+            dateStr: formatDateISO(currentDate),
+            dayNum: d,
+            isCurrentMonth: true,
+          });
+        }
+
+        // Compléter jusqu'à un multiple de 7 (35 ou 42 cases)
+        const remaining = (7 - (cells.length % 7)) % 7;
+        for (let nextD = 1; nextD <= remaining; nextD++) {
+          const nextMonthDate = new Date(year, month + 1, nextD);
+          cells.push({
+            dateStr: formatDateISO(nextMonthDate),
+            dayNum: nextD,
+            isCurrentMonth: false,
+          });
+        }
+
+        // Grouper les événements par date
+        const eventsByDate = new Map();
+        for (const ev of filteredEvents) {
+          if (!eventsByDate.has(ev.date)) {
+            eventsByDate.set(ev.date, []);
+          }
+          eventsByDate.get(ev.date).push(ev);
+        }
+
+        // Trier chaque journée par heure croissante
+        for (const list of eventsByDate.values()) {
+          list.sort((a, b) => a.time.localeCompare(b.time));
+        }
+
+        dom.calendarGrid.innerHTML = '';
+
+        for (const cell of cells) {
+          const dayEvents = eventsByDate.get(cell.dateStr) || [];
+          const isSelected = cell.dateStr === state.selectedDateStr;
+          const isToday = cell.dateStr === todayStr;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.date = cell.dateStr;
+
+          let containerClasses =
+            'group relative flex flex-col items-stretch text-left min-h-[76px] sm:min-h-[98px] p-1.5 sm:p-2 rounded-xl border transition cursor-pointer ';
+
+          if (isSelected) {
+            containerClasses += 'bg-discord-blurple/20 border-discord-blurple ring-1 ring-discord-blurple ';
+          } else if (cell.isCurrentMonth) {
+            containerClasses += 'bg-discord-bg/80 hover:bg-discord-surfaceHover border-discord-border/70 ';
+          } else {
+            containerClasses += 'bg-discord-bg/30 hover:bg-discord-bg/60 border-discord-border/30 opacity-55 ';
+          }
+
+          btn.className = containerClasses;
+
+          // Numéro du jour + badge "Aujourd'hui"
+          const numColor = isSelected
+            ? 'text-white font-bold'
+            : isToday
+            ? 'bg-discord-blurple text-white font-bold w-6 h-6 rounded-full flex items-center justify-center'
+            : cell.isCurrentMonth
+            ? 'text-discord-text font-semibold'
+            : 'text-discord-muted font-medium';
+
+          const previewChips = dayEvents
+            .slice(0, 2)
+            .map((ev) => {
+              const cat = CATEGORIES[ev.category] || CATEGORIES.irl;
+              return `
+                <div class="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-discord-elevated/90 border border-discord-border/60 text-[10px] sm:text-[11px] truncate">
+                  <span class="w-1.5 h-1.5 rounded-full shrink-0 ${cat.dotClass}"></span>
+                  <span class="text-discord-muted font-mono shrink-0 hidden md:inline">${escapeHTML(ev.time)}</span>
+                  <span class="text-discord-text truncate">${escapeHTML(ev.title)}</span>
+                </div>
+              `;
+            })
+            .join('');
+
+          const extraCount = dayEvents.length > 2 ? dayEvents.length - 2 : 0;
+          const extraBadge =
+            extraCount > 0
+              ? `<div class="text-[10px] font-semibold text-discord-muted px-1">+${extraCount} autre${extraCount > 1 ? 's' : ''}</div>`
+              : '';
+
+          btn.innerHTML = `
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <span class="text-xs sm:text-sm ${numColor}">${cell.dayNum}</span>
+              ${
+                dayEvents.length > 0
+                  ? `<span class="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-discord-blurple/25 text-indigo-200">${dayEvents.length}</span>`
+                  : ''
+              }
+            </div>
+            <div class="space-y-1 mt-auto">
+              ${previewChips}
+              ${extraBadge}
+            </div>
+          `;
+
+          btn.addEventListener('click', () => {
+            selectDate(cell.dateStr);
+          });
+
+          dom.calendarGrid.appendChild(btn);
+        }
+      }
+
+      /**
+       * Sélectionne une date (et bascule le mois affiché si nécessaire).
+       */
+      function selectDate(dateStr) {
+        state.selectedDateStr = dateStr;
+        const dt = parseDateISO(dateStr);
+        if (dt.getFullYear() !== state.viewYear || dt.getMonth() !== state.viewMonth) {
+          state.viewYear = dt.getFullYear();
+          state.viewMonth = dt.getMonth();
+        }
+        renderCalendar();
+        renderSelectedDayPanel();
+      }
+
+      /**
+       * Rend le panneau latéral détaillé de la journée sélectionnée.
+       */
+      function renderSelectedDayPanel() {
+        dom.selectedDateTitle.textContent = formatReadableDate(state.selectedDateStr);
+
+        const dayEvents = getFilteredEvents()
+          .filter((ev) => ev.date === state.selectedDateStr)
+          .sort((a, b) => a.time.localeCompare(b.time));
+
+        const filterSuffix = state.categoryFilter !== 'all' ? ' (filtre actif)' : '';
+        dom.selectedDateStats.textContent =
+          dayEvents.length === 0
+            ? `Aucun rendez-vous prévu${filterSuffix}`
+            : `${dayEvents.length} rendez-vous prévu${dayEvents.length > 1 ? 's' : ''}${filterSuffix}`;
+
+        if (dayEvents.length === 0) {
+          dom.dayEventsList.innerHTML = `
+            <div class="text-center py-10 px-4 rounded-2xl bg-discord-bg/60 border border-dashed border-discord-border">
+              <p class="text-sm font-medium text-discord-text">Rien de planifié pour cette date</p>
+              <p class="text-xs text-discord-muted mt-1">Ajoutez une session ou un événement pour la communauté.</p>
+              <button
+                type="button"
+                id="emptyDayAddBtn"
+                class="mt-4 inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-discord-elevated hover:bg-discord-surfaceHover text-discord-text border border-discord-border transition cursor-pointer"
+              >
+                + Planifier un RDV
+              </button>
+            </div>
+          `;
+          const emptyBtn = document.getElementById('emptyDayAddBtn');
+          if (emptyBtn) {
+            emptyBtn.addEventListener('click', () => openEventModal({ date: state.selectedDateStr }));
+          }
+          return;
+        }
+
+        dom.dayEventsList.innerHTML = dayEvents
+          .map((ev) => {
+            const cat = CATEGORIES[ev.category] || CATEGORIES.irl;
+            const notesHtml = ev.notes
+              ? `<p class="mt-2.5 text-xs text-discord-muted bg-discord-surface/90 border border-discord-border/60 rounded-xl p-2.5 whitespace-pre-line leading-relaxed">${escapeHTML(ev.notes)}</p>`
+              : '';
+
+            return `
+              <article class="p-3.5 rounded-2xl bg-discord-bg border border-discord-border hover:border-discord-blurple/60 transition">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2 mb-1">
+                      <span class="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full border ${cat.badgeClass}">
+                        <span>${cat.emoji}</span>
+                        <span>${escapeHTML(cat.label)}</span>
+                      </span>
+                      <span class="text-xs font-mono font-semibold text-discord-cyan">${escapeHTML(ev.time)}</span>
+                    </div>
+                    <h4 class="text-sm font-bold text-discord-text break-words">${escapeHTML(ev.title)}</h4>
+                    <p class="text-xs text-discord-muted mt-0.5">
+                      Proposé par <span class="font-semibold text-discord-text">${escapeHTML(ev.author)}</span>
+                    </p>
+                  </div>
+
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      data-edit-id="${escapeHTML(ev.id)}"
+                      class="p-1.5 rounded-lg text-discord-muted hover:text-discord-text hover:bg-discord-elevated transition cursor-pointer"
+                      title="Modifier ce rendez-vous"
+                      aria-label="Modifier ce rendez-vous"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      data-delete-id="${escapeHTML(ev.id)}"
+                      class="p-1.5 rounded-lg text-discord-muted hover:text-discord-red hover:bg-discord-red/15 transition cursor-pointer"
+                      title="Supprimer ce rendez-vous"
+                      aria-label="Supprimer ce rendez-vous"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                ${notesHtml}
+              </article>
+            `;
+          })
+          .join('');
+
+        // Attacher les événements de modification et suppression
+        dom.dayEventsList.querySelectorAll('[data-edit-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-edit-id');
+            const target = state.events.find((item) => item.id === id);
+            if (target) {
+              openEventModal({ event: target });
+            }
+          });
+        });
+
+        dom.dayEventsList.querySelectorAll('[data-delete-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-delete-id');
+            const target = state.events.find((item) => item.id === id);
+            if (!target) return;
+
+            openConfirmModal({
+              title: 'Supprimer ce rendez-vous ?',
+              desc: `Voulez-vous vraiment supprimer « ${target.title} » prévu à ${target.time} ?`,
+              onAccept: () => {
+                state.events = state.events.filter((item) => item.id !== id);
+                saveEventsToStorage();
+                renderCalendar();
+                renderSelectedDayPanel();
+                showToast('Rendez-vous supprimé.', 'info');
+              },
+            });
+          });
+        });
+      }
+
+      /**
+       * Ouvre la modale d'ajout ou d'édition de rendez-vous.
+       */
+      function openEventModal({ date, event } = {}) {
+        if (event) {
+          dom.modalTitle.textContent = 'Modifier le rendez-vous';
+          dom.eventIdInput.value = event.id;
+          dom.eventTitleInput.value = event.title;
+          dom.eventDateInput.value = event.date;
+          dom.eventTimeInput.value = event.time;
+          dom.eventAuthorInput.value = event.author;
+          dom.eventCategoryInput.value = event.category || 'gaming';
+          dom.eventNotesInput.value = event.notes || '';
+        } else {
+          dom.modalTitle.textContent = 'Ajouter un rendez-vous';
+          dom.eventIdInput.value = '';
+          dom.eventTitleInput.value = '';
+          dom.eventDateInput.value = date || state.selectedDateStr;
+          dom.eventTimeInput.value = '20:00';
+          dom.eventAuthorInput.value = state.defaultAuthor || dom.defaultAuthorInput.value.trim() || '';
+          dom.eventCategoryInput.value =
+            state.categoryFilter !== 'all' ? state.categoryFilter : 'gaming';
+          dom.eventNotesInput.value = '';
+        }
+
+        dom.eventModal.classList.remove('hidden');
+        dom.eventModal.classList.add('flex');
+        setTimeout(() => dom.eventTitleInput.focus(), 30);
+      }
+
+      function closeEventModal() {
+        dom.eventModal.classList.add('hidden');
+        dom.eventModal.classList.remove('flex');
+        dom.eventForm.reset();
+      }
+
+      /**
+       * Ouvre la modale de confirmation personnalisée.
+       */
+      function openConfirmModal({ title, desc, onAccept }) {
+        dom.confirmModalTitle.textContent = title;
+        dom.confirmModalDesc.textContent = desc;
+        state.pendingConfirmAction = onAccept;
+        dom.confirmModal.classList.remove('hidden');
+        dom.confirmModal.classList.add('flex');
+      }
+
+      function closeConfirmModal() {
+        state.pendingConfirmAction = null;
+        dom.confirmModal.classList.add('hidden');
+        dom.confirmModal.classList.remove('flex');
+      }
+
+      /**
+       * Exporte tous les rendez-vous en fichier JSON téléchargeable.
+       */
+      function exportEventsToJson() {
+        try {
+          const payload = {
+            exportedAt: new Date().toISOString(),
+            source: 'calendrier-discord-partage',
+            count: state.events.length,
+            events: state.events,
+          };
+          const jsonString = JSON.stringify(payload, null, 2);
+          const blob = new Blob([jsonString], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `calendrier-discord-${formatDateISO(new Date())}.json`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+
+          showToast(`Export JSON réussi (${state.events.length} RDV).`, 'success');
+        } catch (err) {
+          console.error('Erreur export JSON :', err);
+          showToast('Impossible d’exporter le fichier JSON.', 'error');
+        }
+      }
+
+      /**
+       * Importe des rendez-vous depuis un fichier JSON et fusionne sans doublon d'ID.
+       */
+      function handleImportJsonFile(file) {
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const parsed = JSON.parse(String(e.target.result || ''));
+            const incomingList = Array.isArray(parsed)
+              ? parsed
+              : Array.isArray(parsed?.events)
+              ? parsed.events
+              : null;
+
+            if (!incomingList) {
+              showToast('Format JSON non reconnu (liste de rendez-vous attendue).', 'error');
+              return;
+            }
+
+            const validIncoming = incomingList.filter(isValidEvent).map((ev) => ({
+              id: ev.id,
+              title: ev.title.trim(),
+              date: ev.date,
+              time: ev.time || '20:00',
+              author: ev.author.trim(),
+              category: CATEGORIES[ev.category] ? ev.category : 'irl',
+              notes: typeof ev.notes === 'string' ? ev.notes.trim() : '',
+            }));
+
+            if (validIncoming.length === 0) {
+              showToast('Aucun rendez-vous valide trouvé dans ce fichier.', 'error');
+              return;
+            }
+
+            const existingIds = new Set(state.events.map((item) => item.id));
+            let addedCount = 0;
+            let updatedCount = 0;
+
+            for (const item of validIncoming) {
+              if (existingIds.has(item.id)) {
+                state.events = state.events.map((existing) =>
+                  existing.id === item.id ? item : existing
+                );
+                updatedCount++;
+              } else {
+                state.events.push(item);
+                existingIds.add(item.id);
+                addedCount++;
+              }
+            }
+
+            saveEventsToStorage();
+            renderCalendar();
+            renderSelectedDayPanel();
+            showToast(
+              `Import terminé : ${addedCount} ajouté(s), ${updatedCount} mis à jour.`,
+              'success'
+            );
+          } catch (err) {
+            console.error('Erreur import JSON :', err);
+            showToast('Fichier JSON invalide ou corrompu.', 'error');
+          } finally {
+            dom.importJsonFileInput.value = '';
+          }
+        };
+
+        reader.onerror = () => {
+          showToast('Erreur de lecture du fichier.', 'error');
+          dom.importJsonFileInput.value = '';
+        };
+
+        reader.readAsText(file, 'utf-8');
+      }
+
+      /**
+       * Enregistre tous les écouteurs d'événements UI.
+       */
+      function bindEvents() {
+        // Pseudo par défaut mémorisé
+        dom.defaultAuthorInput.addEventListener('input', (e) => {
+          const val = e.target.value.trim();
+          state.defaultAuthor = val;
+          try {
+            localStorage.setItem(STORAGE_KEY_AUTHOR, val);
+          } catch (_) {
+            // Ignorer si quota dépassé
+          }
+        });
+
+        // Navigation mois
+        dom.prevMonthBtn.addEventListener('click', () => {
+          state.viewMonth--;
+          if (state.viewMonth < 0) {
+            state.viewMonth = 11;
+            state.viewYear--;
+          }
+          renderCalendar();
+        });
+
+        dom.nextMonthBtn.addEventListener('click', () => {
+          state.viewMonth++;
+          if (state.viewMonth > 11) {
+            state.viewMonth = 0;
+            state.viewYear++;
+          }
+          renderCalendar();
+        });
+
+        dom.todayBtn.addEventListener('click', () => {
+          const now = new Date();
+          state.viewYear = now.getFullYear();
+          state.viewMonth = now.getMonth();
+          selectDate(formatDateISO(now));
+        });
+
+        // Filtre catégorie
+        dom.categoryFilterSelect.addEventListener('change', (e) => {
+          state.categoryFilter = e.target.value;
+          renderCalendar();
+          renderSelectedDayPanel();
+        });
+
+        // Boutons d'ajout de RDV
+        dom.newEventTopBtn.addEventListener('click', () => {
+          openEventModal({ date: state.selectedDateStr });
+        });
+
+        dom.addEventForDayBtn.addEventListener('click', () => {
+          openEventModal({ date: state.selectedDateStr });
+        });
+
+        // Fermeture modale RDV
+        dom.closeModalBtn.addEventListener('click', closeEventModal);
+        dom.cancelModalBtn.addEventListener('click', closeEventModal);
+        dom.eventModal.addEventListener('click', (e) => {
+          if (e.target === dom.eventModal) closeEventModal();
+        });
+
+        // Soumission formulaire RDV
+        dom.eventForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+
+          const title = dom.eventTitleInput.value.trim();
+          const date = dom.eventDateInput.value;
+          const time = dom.eventTimeInput.value;
+          const author = dom.eventAuthorInput.value.trim();
+          const category = dom.eventCategoryInput.value;
+          const notes = dom.eventNotesInput.value.trim();
+          const editingId = dom.eventIdInput.value;
+
+          if (!title || !date || !time || !author) {
+            showToast('Veuillez remplir tous les champs obligatoires (*).', 'error');
+            return;
+          }
+
+          // Mémoriser automatiquement le pseudo si aucun n'était défini
+          if (!state.defaultAuthor) {
+            state.defaultAuthor = author;
+            dom.defaultAuthorInput.value = author;
+            try {
+              localStorage.setItem(STORAGE_KEY_AUTHOR, author);
+            } catch (_) {}
+          }
+
+          if (editingId) {
+            state.events = state.events.map((ev) =>
+              ev.id === editingId
+                ? { ...ev, title, date, time, author, category, notes }
+                : ev
+            );
+            showToast('Rendez-vous mis à jour.', 'success');
+          } else {
+            const newEvent = {
+              id: `evt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+              title,
+              date,
+              time,
+              author,
+              category,
+              notes,
+            };
+            state.events.push(newEvent);
+            showToast('Rendez-vous ajouté au calendrier !', 'success');
+          }
+
+          saveEventsToStorage();
+          closeEventModal();
+          selectDate(date);
+        });
+
+        // Export & Import JSON
+        dom.exportJsonBtn.addEventListener('click', exportEventsToJson);
+        dom.importJsonBtn.addEventListener('click', () => {
+          dom.importJsonFileInput.click();
+        });
+        dom.importJsonFileInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          handleImportJsonFile(file);
+        });
+
+        // Réinitialisation données exemple
+        dom.resetDemoDataBtn.addEventListener('click', () => {
+          openConfirmModal({
+            title: 'Réinitialiser les rendez-vous ?',
+            desc: 'Cela remplacera les rendez-vous actuels de ce navigateur par les exemples par défaut. Pensez à exporter en JSON avant si besoin.',
+            onAccept: () => {
+              state.events = createSampleEvents();
+              saveEventsToStorage();
+              renderCalendar();
+              renderSelectedDayPanel();
+              showToast('Données d’exemple restaurées.', 'info');
+            },
+          });
+        });
+
+        // Modale de confirmation
+        dom.confirmCancelBtn.addEventListener('click', closeConfirmModal);
+        dom.confirmAcceptBtn.addEventListener('click', () => {
+          const fn = state.pendingConfirmAction;
+          closeConfirmModal();
+          if (typeof fn === 'function') {
+            fn();
+          }
+        });
+        dom.confirmModal.addEventListener('click', (e) => {
+          if (e.target === dom.confirmModal) closeConfirmModal();
+        });
+
+        // Toast fermeture
+        dom.toastCloseBtn.addEventListener('click', hideToast);
+
+        // Touche Échap pour fermer les modales
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            if (!dom.eventModal.classList.contains('hidden')) closeEventModal();
+            if (!dom.confirmModal.classList.contains('hidden')) closeConfirmModal();
+          }
+        });
+      }
+
+      /**
+       * Initialisation au chargement de la page.
+       */
+      function init() {
+        loadFromStorage();
+        bindEvents();
+        renderCalendar();
+        renderSelectedDayPanel();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
